@@ -1,0 +1,1460 @@
+# 2026-FIFA-World-Cup-
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 FIFA 世界盃 預測模擬器</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gold: #FFD700;
+  --gold-dark: #B8860B;
+  --accent: #00D4FF;
+  --accent2: #FF6B35;
+  --bg-deep: #020B18;
+  --bg-card: rgba(255,255,255,0.04);
+  --bg-card-hover: rgba(255,255,255,0.08);
+  --border: rgba(255,255,255,0.1);
+  --text: #E8EDF2;
+  --text-dim: #7A8A99;
+  --green: #00E676;
+  --red: #FF1744;
+  --qualify: #00E676;
+  --third: #FFD700;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Barlow', sans-serif;
+  background: var(--bg-deep);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 10%, rgba(0,212,255,0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 80%, rgba(255,107,53,0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 100% 100% at 50% 50%, rgba(2,11,24,0) 0%, rgba(2,11,24,0.8) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Animated field lines */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(0deg, transparent, transparent 59px, rgba(255,255,255,0.015) 60px),
+    repeating-linear-gradient(90deg, transparent, transparent 59px, rgba(255,255,255,0.015) 60px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Header */
+header {
+  position: relative;
+  z-index: 10;
+  text-align: center;
+  padding: 3rem 1rem 2rem;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(0,212,255,0.05) 0%, transparent 100%);
+}
+
+.trophy-icon {
+  font-size: 3.5rem;
+  line-height: 1;
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+header h1 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(2.4rem, 6vw, 4.5rem);
+  letter-spacing: 0.05em;
+  line-height: 1;
+  margin: 0.5rem 0 0.25rem;
+  background: linear-gradient(135deg, var(--gold) 0%, #FFF8DC 50%, var(--gold) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+header .subtitle {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1.1rem;
+  letter-spacing: 0.3em;
+  color: var(--accent);
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+header .meta {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  display: flex;
+  gap: 1.5rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+header .meta span {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Nav Tabs */
+nav {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1.25rem 1rem;
+  flex-wrap: wrap;
+}
+
+.tab-btn {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.6rem 1.4rem;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-dim);
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.tab-btn:hover { border-color: var(--accent); color: var(--accent); }
+.tab-btn.active {
+  background: rgba(0,212,255,0.15);
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 20px rgba(0,212,255,0.2);
+}
+
+/* Main container */
+main {
+  position: relative;
+  z-index: 5;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+/* Section */
+.section { display: none; }
+.section.active { display: block; }
+
+/* Section title */
+.section-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2rem;
+  letter-spacing: 0.05em;
+  color: var(--gold);
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.section-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--gold-dark), transparent);
+}
+
+/* Groups Grid */
+.groups-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+/* Group Card */
+.group-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.group-card:hover {
+  border-color: rgba(0,212,255,0.3);
+  box-shadow: 0 4px 20px rgba(0,212,255,0.08);
+}
+
+.group-header {
+  background: linear-gradient(135deg, rgba(0,212,255,0.15), rgba(0,212,255,0.05));
+  padding: 0.75rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+
+.group-label {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.5rem;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+}
+
+.group-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+/* Team Rows */
+.team-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  transition: background 0.15s;
+  cursor: pointer;
+}
+
+.team-row:last-child { border-bottom: none; }
+.team-row:hover { background: var(--bg-card-hover); }
+
+.team-flag {
+  font-size: 1.4rem;
+  line-height: 1;
+  flex-shrink: 0;
+  width: 1.8rem;
+  text-align: center;
+}
+
+.team-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  flex: 1;
+}
+
+.team-rank {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  background: rgba(255,255,255,0.06);
+  padding: 0.15rem 0.4rem;
+  border-radius: 3px;
+  font-weight: 600;
+}
+
+.team-pts {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.2rem;
+  min-width: 2rem;
+  text-align: right;
+  color: var(--text-dim);
+}
+
+.team-pts.highlight { color: var(--gold); }
+
+/* Qualify indicators */
+.qualify-bar {
+  width: 3px;
+  height: 100%;
+  position: absolute;
+  left: 0;
+}
+
+.team-row { position: relative; }
+.team-row.qualify-1 { border-left: 3px solid var(--qualify); }
+.team-row.qualify-2 { border-left: 3px solid var(--qualify); }
+.team-row.qualify-3 { border-left: 3px solid var(--third); }
+.team-row.qualify-out { border-left: 3px solid transparent; }
+
+/* Standings cols */
+.standing-cols {
+  display: grid;
+  grid-template-columns: 1fr 28px 28px 28px 28px 28px 36px;
+  gap: 0.25rem;
+  padding: 0.4rem 1rem;
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border-bottom: 1px solid var(--border);
+  background: rgba(0,0,0,0.2);
+}
+
+.team-stats {
+  display: grid;
+  grid-template-columns: 1fr 28px 28px 28px 28px 28px 36px;
+  gap: 0.25rem;
+  padding: 0.55rem 1rem;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  align-items: center;
+  font-size: 0.85rem;
+  transition: background 0.15s;
+  cursor: pointer;
+}
+
+.team-stats:hover { background: var(--bg-card-hover); }
+.team-stats:last-child { border-bottom: none; }
+
+.team-stats .stat-num {
+  text-align: center;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.team-stats.qualify-1, .team-stats.qualify-2 {
+  border-left: 3px solid var(--qualify);
+}
+.team-stats.qualify-3 {
+  border-left: 3px solid var(--third);
+}
+
+.team-info-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  overflow: hidden;
+}
+
+.team-info-cell .flag { font-size: 1.1rem; flex-shrink: 0; }
+.team-info-cell .name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pts-cell {
+  text-align: center;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.1rem;
+  color: var(--text);
+}
+
+/* Simulate button */
+.sim-controls {
+  display: flex;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: rgba(0,0,0,0.2);
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.btn-sim {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--accent);
+  background: rgba(0,212,255,0.1);
+  color: var(--accent);
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.2s;
+  flex: 1;
+  min-width: 80px;
+}
+
+.btn-sim:hover {
+  background: rgba(0,212,255,0.25);
+  box-shadow: 0 0 12px rgba(0,212,255,0.3);
+}
+
+.btn-sim.danger {
+  border-color: var(--accent2);
+  background: rgba(255,107,53,0.1);
+  color: var(--accent2);
+}
+
+.btn-sim.danger:hover {
+  background: rgba(255,107,53,0.25);
+}
+
+/* Knockout bracket */
+.bracket-container {
+  overflow-x: auto;
+  padding-bottom: 1rem;
+}
+
+.bracket {
+  display: flex;
+  gap: 2rem;
+  min-width: 900px;
+  padding: 1rem 0;
+  align-items: flex-start;
+}
+
+.bracket-round {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.round-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1rem;
+  letter-spacing: 0.1em;
+  color: var(--gold);
+  text-align: center;
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid rgba(255,215,0,0.2);
+}
+
+.bracket-match {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+
+.bracket-match:hover { border-color: rgba(0,212,255,0.3); }
+
+.bracket-team {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.75rem;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+
+.bracket-team:last-child { border-bottom: none; }
+.bracket-team:hover { background: var(--bg-card-hover); }
+
+.bracket-team.winner {
+  background: rgba(0,230,118,0.08);
+  color: var(--qualify);
+}
+
+.bracket-team .bf { font-size: 1rem; }
+.bracket-team .bn { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bracket-team .bs {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.1rem;
+  color: var(--text-dim);
+}
+.bracket-team.winner .bs { color: var(--qualify); }
+
+.bracket-sep {
+  height: 1px;
+  background: var(--border);
+}
+
+/* Simulator section */
+.sim-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1rem;
+}
+
+.sim-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.25rem;
+}
+
+.sim-card h3 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  margin-bottom: 1rem;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+
+.match-sim {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  padding: 0.75rem;
+  background: rgba(0,0,0,0.2);
+  border-radius: 6px;
+}
+
+.match-team {
+  flex: 1;
+  text-align: center;
+}
+
+.match-flag { font-size: 2rem; line-height: 1; margin-bottom: 0.25rem; }
+
+.match-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.match-vs {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.5rem;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
+.score-display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.score-box {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2rem;
+  width: 2.5rem;
+  text-align: center;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.1rem 0;
+}
+
+.score-sep {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.5rem;
+  color: var(--text-dim);
+}
+
+/* Prediction Mode */
+.predict-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.predict-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.25rem;
+}
+
+.predict-card h4 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 0.75rem;
+}
+
+.predict-select {
+  width: 100%;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 0.5rem 0.75rem;
+  border-radius: 4px;
+  font-family: 'Barlow', sans-serif;
+  font-size: 0.9rem;
+  cursor: pointer;
+  margin-bottom: 0.5rem;
+  appearance: none;
+}
+
+.predict-select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* Global sim controls */
+.global-controls {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+}
+
+.btn-primary {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.75rem 2rem;
+  border: none;
+  background: linear-gradient(135deg, var(--accent), #0099BB);
+  color: #020B18;
+  cursor: pointer;
+  border-radius: 5px;
+  transition: all 0.2s;
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(0,212,255,0.4);
+}
+
+.btn-gold {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.75rem 2rem;
+  border: 1px solid var(--gold);
+  background: rgba(255,215,0,0.1);
+  color: var(--gold);
+  cursor: pointer;
+  border-radius: 5px;
+  transition: all 0.2s;
+}
+
+.btn-gold:hover {
+  background: rgba(255,215,0,0.2);
+  box-shadow: 0 6px 20px rgba(255,215,0,0.2);
+}
+
+/* Odometer style score */
+@keyframes scoreFlip {
+  0% { transform: translateY(-20px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+.score-anim { animation: scoreFlip 0.3s ease; }
+
+/* Legend */
+.legend {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+/* Footer */
+footer {
+  position: relative;
+  z-index: 5;
+  text-align: center;
+  padding: 2rem 1rem;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  border-top: 1px solid var(--border);
+}
+
+/* Champion display */
+.champion-display {
+  text-align: center;
+  padding: 2rem;
+  background: linear-gradient(135deg, rgba(255,215,0,0.1), rgba(255,215,0,0.03));
+  border: 1px solid rgba(255,215,0,0.3);
+  border-radius: 12px;
+  margin-bottom: 2rem;
+}
+
+.champion-display .trophy { font-size: 4rem; }
+.champion-display h2 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.2rem;
+  letter-spacing: 0.3em;
+  color: var(--gold);
+  margin: 0.5rem 0;
+  text-transform: uppercase;
+}
+
+.champion-display .champ-name {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 3rem;
+  background: linear-gradient(135deg, var(--gold), #FFF8DC);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.champion-display .champ-flag { font-size: 3rem; }
+
+/* Responsive */
+@media (max-width: 600px) {
+  .groups-grid { grid-template-columns: 1fr; }
+  .bracket { min-width: 700px; }
+}
+
+/* Pulse animation for live */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--red);
+  text-transform: uppercase;
+}
+
+.live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--red);
+  animation: pulse 1.2s infinite;
+}
+
+/* Progress bar */
+.progress-bar {
+  height: 3px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 0.5rem;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--gold));
+  border-radius: 2px;
+  transition: width 0.5s ease;
+}
+
+/* Notification toast */
+#toast {
+  position: fixed;
+  bottom: 2rem;
+  right: 2rem;
+  background: rgba(0,230,118,0.15);
+  border: 1px solid var(--qualify);
+  color: var(--qualify);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 0.75rem 1.5rem;
+  border-radius: 6px;
+  z-index: 1000;
+  transform: translateY(100px);
+  opacity: 0;
+  transition: all 0.3s;
+  pointer-events: none;
+}
+
+#toast.show {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<header>
+  <div class="trophy-icon">🏆</div>
+  <h1>2026 FIFA 世界盃</h1>
+  <div class="subtitle">預測模擬器 · Predictor & Simulator</div>
+  <div class="meta">
+    <span>📅 2026年6月11日 – 7月19日</span>
+    <span>🌎 美國 · 加拿大 · 墨西哥</span>
+    <span>⚽ 48隊 · 12組 · 104場比賽</span>
+  </div>
+</header>
+
+<nav>
+  <button class="tab-btn active" onclick="showTab('groups')">📊 小組賽</button>
+  <button class="tab-btn" onclick="showTab('simulate')">🎲 模擬賽果</button>
+  <button class="tab-btn" onclick="showTab('knockout')">🏆 淘汰賽</button>
+  <button class="tab-btn" onclick="showTab('predict')">🔮 我的預測</button>
+</nav>
+
+<main>
+
+<!-- GROUPS SECTION -->
+<section id="tab-groups" class="section active">
+  <div class="section-title">小組賽分組</div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--qualify)"></div>晉級淘汰賽（各組前2名）</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--third)"></div>最佳第3名（共8席）</div>
+    <div class="legend-item"><div class="legend-dot" style="background:rgba(255,255,255,0.1)"></div>出局</div>
+  </div>
+
+  <div class="global-controls">
+    <button class="btn-primary" onclick="simulateAllGroups()">⚡ 模擬所有小組賽</button>
+    <button class="btn-gold" onclick="resetAll()">↺ 重置所有結果</button>
+  </div>
+
+  <div class="groups-grid" id="groupsGrid"></div>
+</section>
+
+<!-- SIMULATE SECTION -->
+<section id="tab-simulate" class="section">
+  <div class="section-title">逐場模擬</div>
+  <div class="global-controls">
+    <button class="btn-primary" onclick="simulateAllGroups()">⚡ 一鍵模擬全部</button>
+    <button class="btn-gold" onclick="resetAll()">↺ 重置</button>
+  </div>
+  <div class="sim-grid" id="simGrid"></div>
+</section>
+
+<!-- KNOCKOUT SECTION -->
+<section id="tab-knockout" class="section">
+  <div class="section-title">淘汰賽階段</div>
+  <div id="knockoutInfo" style="color:var(--text-dim);padding:2rem;text-align:center;">
+    請先完成小組賽模擬，才能生成淘汰賽對陣。<br><br>
+    <button class="btn-primary" onclick="simulateAllGroups();showTab('knockout')">⚡ 立即模擬並查看</button>
+  </div>
+  <div id="knockoutBracket" style="display:none;">
+    <div id="championDisplay"></div>
+    <div class="bracket-container">
+      <div class="bracket" id="bracketEl"></div>
+    </div>
+  </div>
+</section>
+
+<!-- PREDICT SECTION -->
+<section id="tab-predict" class="section">
+  <div class="section-title">我的預測</div>
+  <div class="predict-grid">
+    <div class="predict-card">
+      <h4>🏆 冠軍預測</h4>
+      <select class="predict-select" id="pred-champion" onchange="savePrediction()">
+        <option value="">選擇冠軍隊伍...</option>
+      </select>
+    </div>
+    <div class="predict-card">
+      <h4>🥈 亞軍預測</h4>
+      <select class="predict-select" id="pred-runner" onchange="savePrediction()">
+        <option value="">選擇亞軍隊伍...</option>
+      </select>
+    </div>
+    <div class="predict-card">
+      <h4>🥉 季軍預測</h4>
+      <select class="predict-select" id="pred-third" onchange="savePrediction()">
+        <option value="">選擇季軍隊伍...</option>
+      </select>
+    </div>
+    <div class="predict-card">
+      <h4>⚽ 最佳射手</h4>
+      <select class="predict-select" id="pred-scorer" onchange="savePrediction()">
+        <option value="">選擇最佳射手...</option>
+        <option>里奧內爾·梅西 🇦🇷</option>
+        <option>基利安·姆巴佩 🇫🇷</option>
+        <option>克里斯蒂亞諾·羅納度 🇵🇹</option>
+        <option>哈蘭德 🇳🇴</option>
+        <option>萊萬多夫斯基 🇵🇱</option>
+        <option>貝林厄姆 🏴󠁧󠁢󠁥󠁮󠁧󠁿</option>
+        <option>維尼修斯 🇧🇷</option>
+        <option>費爾明諾 🇧🇷</option>
+        <option>路卡庫 🇧🇪</option>
+        <option>達尼·奧爾莫 🇪🇸</option>
+      </select>
+    </div>
+    <div class="predict-card">
+      <h4>😢 最大冷門出局（小組賽）</h4>
+      <select class="predict-select" id="pred-upset" onchange="savePrediction()">
+        <option value="">選擇隊伍...</option>
+      </select>
+    </div>
+    <div class="predict-card">
+      <h4>⭐ 最佳新星</h4>
+      <input class="predict-select" style="cursor:text" placeholder="輸入球員姓名..." id="pred-star" oninput="savePrediction()">
+    </div>
+  </div>
+
+  <div style="margin-top:2rem" id="predSummary"></div>
+</section>
+
+</main>
+
+<footer>
+  2026 FIFA World Cup Predictor &amp; Simulator · 資料截至2026年5月 · 非官方模擬工具
+</footer>
+
+<script>
+// =====================
+// DATA
+// =====================
+const groups = [
+  {
+    id: 'A', teams: [
+      { name: '墨西哥', flag: '🇲🇽', rank: 15, pot: 1, conf: 'CONCACAF' },
+      { name: '南韓', flag: '🇰🇷', rank: 22, pot: 2, conf: 'AFC' },
+      { name: '南非', flag: '🇿🇦', rank: 55, pot: 3, conf: 'CAF' },
+      { name: '捷克', flag: '🇨🇿', rank: 36, pot: 4, conf: 'UEFA' },
+    ]
+  },
+  {
+    id: 'B', teams: [
+      { name: '加拿大', flag: '🇨🇦', rank: 40, pot: 1, conf: 'CONCACAF' },
+      { name: '瑞士', flag: '🇨🇭', rank: 19, pot: 2, conf: 'UEFA' },
+      { name: '卡達', flag: '🇶🇦', rank: 58, pot: 3, conf: 'AFC' },
+      { name: '波黑', flag: '🇧🇦', rank: 62, pot: 4, conf: 'UEFA' },
+    ]
+  },
+  {
+    id: 'C', teams: [
+      { name: '巴西', flag: '🇧🇷', rank: 4, pot: 1, conf: 'CONMEBOL' },
+      { name: '摩洛哥', flag: '🇲🇦', rank: 14, pot: 2, conf: 'CAF' },
+      { name: '海地', flag: '🇭🇹', rank: 78, pot: 3, conf: 'CONCACAF' },
+      { name: '蘇格蘭', flag: '🏴󠁧󠁢󠁳󠁣󠁴󠁿', rank: 28, pot: 4, conf: 'UEFA' },
+    ]
+  },
+  {
+    id: 'D', teams: [
+      { name: '美國', flag: '🇺🇸', rank: 11, pot: 1, conf: 'CONCACAF' },
+      { name: '巴拉圭', flag: '🇵🇾', rank: 52, pot: 3, conf: 'CONMEBOL' },
+      { name: '澳洲', flag: '🇦🇺', rank: 23, pot: 2, conf: 'AFC' },
+      { name: '土耳其', flag: '🇹🇷', rank: 37, pot: 4, conf: 'UEFA' },
+    ]
+  },
+  {
+    id: 'E', teams: [
+      { name: '德國', flag: '🇩🇪', rank: 9, pot: 1, conf: 'UEFA' },
+      { name: '象牙海岸', flag: '🇨🇮', rank: 42, pot: 3, conf: 'CAF' },
+      { name: '厄瓜多', flag: '🇪🇨', rank: 44, pot: 3, conf: 'CONMEBOL' },
+      { name: '庫拉索', flag: '🇨🇼', rank: 82, pot: 4, conf: 'CONCACAF' },
+    ]
+  },
+  {
+    id: 'F', teams: [
+      { name: '荷蘭', flag: '🇳🇱', rank: 7, pot: 1, conf: 'UEFA' },
+      { name: '日本', flag: '🇯🇵', rank: 17, pot: 2, conf: 'AFC' },
+      { name: '突尼西亞', flag: '🇹🇳', rank: 30, pot: 3, conf: 'CAF' },
+      { name: '瑞典', flag: '🇸🇪', rank: 25, pot: 4, conf: 'UEFA' },
+    ]
+  },
+  {
+    id: 'G', teams: [
+      { name: '比利時', flag: '🇧🇪', rank: 8, pot: 1, conf: 'UEFA' },
+      { name: '埃及', flag: '🇪🇬', rank: 34, pot: 2, conf: 'CAF' },
+      { name: '伊朗', flag: '🇮🇷', rank: 20, pot: 3, conf: 'AFC' },
+      { name: '紐西蘭', flag: '🇳🇿', rank: 92, pot: 4, conf: 'OFC' },
+    ]
+  },
+  {
+    id: 'H', teams: [
+      { name: '西班牙', flag: '🇪🇸', rank: 1, pot: 1, conf: 'UEFA' },
+      { name: '烏拉圭', flag: '🇺🇾', rank: 16, pot: 2, conf: 'CONMEBOL' },
+      { name: '沙烏地阿拉伯', flag: '🇸🇦', rank: 56, pot: 3, conf: 'AFC' },
+      { name: '佛得角', flag: '🇨🇻', rank: 66, pot: 4, conf: 'CAF' },
+    ]
+  },
+  {
+    id: 'I', teams: [
+      { name: '法國', flag: '🇫🇷', rank: 2, pot: 1, conf: 'UEFA' },
+      { name: '塞內加爾', flag: '🇸🇳', rank: 18, pot: 2, conf: 'CAF' },
+      { name: '挪威', flag: '🇳🇴', rank: 12, pot: 2, conf: 'UEFA' },
+      { name: '伊拉克', flag: '🇮🇶', rank: 68, pot: 4, conf: 'AFC' },
+    ]
+  },
+  {
+    id: 'J', teams: [
+      { name: '阿根廷', flag: '🇦🇷', rank: 3, pot: 1, conf: 'CONMEBOL' },
+      { name: '阿爾及利亞', flag: '🇩🇿', rank: 48, pot: 3, conf: 'CAF' },
+      { name: '奧地利', flag: '🇦🇹', rank: 27, pot: 2, conf: 'UEFA' },
+      { name: '約旦', flag: '🇯🇴', rank: 71, pot: 4, conf: 'AFC' },
+    ]
+  },
+  {
+    id: 'K', teams: [
+      { name: '葡萄牙', flag: '🇵🇹', rank: 6, pot: 1, conf: 'UEFA' },
+      { name: '哥倫比亞', flag: '🇨🇴', rank: 13, pot: 2, conf: 'CONMEBOL' },
+      { name: '烏茲別克', flag: '🇺🇿', rank: 75, pot: 4, conf: 'AFC' },
+      { name: '剛果民主共和國', flag: '🇨🇩', rank: 58, pot: 4, conf: 'CAF' },
+    ]
+  },
+  {
+    id: 'L', teams: [
+      { name: '英格蘭', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', rank: 4, pot: 1, conf: 'UEFA' },
+      { name: '克羅埃西亞', flag: '🇭🇷', rank: 10, pot: 2, conf: 'UEFA' },
+      { name: '迦納', flag: '🇬🇭', rank: 65, pot: 4, conf: 'CAF' },
+      { name: '巴拿馬', flag: '🇵🇦', rank: 30, pot: 3, conf: 'CONCACAF' },
+    ]
+  },
+];
+
+// State
+let standings = {}; // groupId -> [{team, w, d, l, gf, ga, pts}]
+let knockoutState = { r32: [], r16: [], qf: [], sf: [], final: [], champion: null };
+
+// =====================
+// UTILITIES
+// =====================
+function simMatchScore(rankA, rankB) {
+  const diff = (rankB - rankA) / 20;
+  const pA = 1 / (1 + Math.exp(-diff));
+  const r = Math.random();
+  let goalsA, goalsB;
+  const avgGoals = 1.4 + Math.random() * 0.8;
+  if (r < pA * 0.55) {
+    goalsA = Math.floor(Math.random() * 3) + 1 + (Math.random() < 0.3 ? 1 : 0);
+    goalsB = Math.floor(Math.random() * goalsA);
+  } else if (r < pA * 0.55 + (1 - pA) * 0.55) {
+    goalsB = Math.floor(Math.random() * 3) + 1 + (Math.random() < 0.3 ? 1 : 0);
+    goalsA = Math.floor(Math.random() * goalsB);
+  } else {
+    goalsA = Math.floor(Math.random() * 3);
+    goalsB = goalsA;
+  }
+  return [goalsA, goalsB];
+}
+
+function simKnockout(teamA, teamB) {
+  if (!teamA || !teamB) return teamA || teamB;
+  const diff = ((teamB.rank || 50) - (teamA.rank || 50)) / 25;
+  const pA = 1 / (1 + Math.exp(-diff));
+  return Math.random() < pA ? teamA : teamB;
+}
+
+function getWinner(row) {
+  if (row.w > row.l) return true;
+  return false;
+}
+
+function calcGroupStandings(groupId) {
+  const g = groups.find(g => g.id === groupId);
+  const teams = g.teams.map(t => ({ ...t, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }));
+
+  const results = standings[groupId] ? standings[groupId].results : null;
+  if (!results) return teams;
+
+  results.forEach(r => {
+    const a = teams.find(t => t.name === r.a);
+    const b = teams.find(t => t.name === r.b);
+    if (!a || !b) return;
+    a.gf += r.ga; a.ga += r.gb;
+    b.gf += r.gb; b.ga += r.ga;
+    if (r.ga > r.gb) { a.w++; a.pts += 3; b.l++; }
+    else if (r.ga < r.gb) { b.w++; b.pts += 3; a.l++; }
+    else { a.d++; b.d++; a.pts++; b.pts++; }
+  });
+
+  return teams.sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf);
+}
+
+function simulateGroup(groupId) {
+  const g = groups.find(g => g.id === groupId);
+  const teams = g.teams;
+  const results = [];
+
+  for (let i = 0; i < teams.length; i++) {
+    for (let j = i + 1; j < teams.length; j++) {
+      const [ga, gb] = simMatchScore(teams[i].rank, teams[j].rank);
+      results.push({ a: teams[i].name, b: teams[j].name, ga, gb });
+    }
+  }
+
+  standings[groupId] = { results };
+}
+
+function simulateAllGroups() {
+  groups.forEach(g => simulateGroup(g.id));
+  renderGroups();
+  renderSimGrid();
+  buildKnockout();
+  showToast('⚡ 所有小組賽已模擬完成！');
+}
+
+function resetAll() {
+  standings = {};
+  knockoutState = { r32: [], r16: [], qf: [], sf: [], final: [], champion: null };
+  renderGroups();
+  renderSimGrid();
+  document.getElementById('knockoutInfo').style.display = 'block';
+  document.getElementById('knockoutBracket').style.display = 'none';
+  showToast('↺ 已重置所有結果');
+}
+
+// =====================
+// BUILD KNOCKOUT
+// =====================
+function buildKnockout() {
+  // Get all group qualifiers
+  const qualifiers = [];
+  const thirdPlaced = [];
+
+  groups.forEach(g => {
+    const sorted = calcGroupStandings(g.id);
+    if (sorted[0].pts === 0 && sorted[0].w === 0) return; // no results
+    qualifiers.push({ pos: 1, group: g.id, team: sorted[0] });
+    qualifiers.push({ pos: 2, group: g.id, team: sorted[1] });
+    if (sorted[2]) thirdPlaced.push({ group: g.id, team: sorted[2], pts: sorted[2].pts, gd: sorted[2].gf - sorted[2].ga, gf: sorted[2].gf });
+  });
+
+  // Best 8 third-placed
+  thirdPlaced.sort((a, b) => b.pts - a.pts || b.gd - a.gd || b.gf - a.gf);
+  const best8Third = thirdPlaced.slice(0, 8).map(x => ({ pos: 3, group: x.group, team: x.team }));
+
+  // Build R32 matchups (simplified pairing)
+  const r32 = [];
+  const winners = qualifiers.filter(q => q.pos === 1);
+  const runners = qualifiers.filter(q => q.pos === 2);
+
+  // Pair winners vs runners from different groups
+  for (let i = 0; i < Math.min(winners.length, 8); i++) {
+    const opponent = runners.find(r => r.group !== winners[i].group) || runners[i];
+    r32.push({ a: winners[i].team, b: opponent.team });
+    runners.splice(runners.indexOf(opponent), 1);
+  }
+
+  // Fill with remaining
+  while (r32.length < 16 && best8Third.length > 0) {
+    const third = best8Third.shift();
+    const leftover = runners.shift() || { team: { name: 'TBD', flag: '❓', rank: 50 } };
+    r32.push({ a: third.team, b: leftover.team });
+  }
+
+  // Simulate full knockout
+  const r32winners = r32.map(m => simKnockout(m.a, m.b));
+
+  const r16 = [];
+  for (let i = 0; i < r32winners.length; i += 2) {
+    r16.push({ a: r32winners[i], b: r32winners[i+1] || r32winners[i] });
+  }
+  const r16winners = r16.map(m => simKnockout(m.a, m.b));
+
+  const qf = [];
+  for (let i = 0; i < r16winners.length; i += 2) {
+    qf.push({ a: r16winners[i], b: r16winners[i+1] || r16winners[i] });
+  }
+  const qfwinners = qf.map(m => simKnockout(m.a, m.b));
+
+  const sf = [];
+  for (let i = 0; i < qfwinners.length; i += 2) {
+    sf.push({ a: qfwinners[i], b: qfwinners[i+1] || qfwinners[i] });
+  }
+  const sfwinners = sf.map(m => simKnockout(m.a, m.b));
+
+  const final = [{ a: sfwinners[0], b: sfwinners[1] }];
+  const champion = simKnockout(sfwinners[0], sfwinners[1]);
+
+  knockoutState = { r32, r16, qf, sf, final, champion };
+
+  renderKnockout();
+}
+
+// =====================
+// RENDER
+// =====================
+
+function renderGroups() {
+  const grid = document.getElementById('groupsGrid');
+  grid.innerHTML = '';
+
+  groups.forEach(g => {
+    const sorted = calcGroupStandings(g.id);
+    const hasResults = standings[g.id];
+
+    const card = document.createElement('div');
+    card.className = 'group-card';
+
+    card.innerHTML = `
+      <div class="group-header">
+        <span class="group-label">組別 ${g.id}</span>
+        <span class="group-badge">${hasResults ? '<span class="live-badge"><span class="live-dot"></span>已模擬</span>' : '待模擬'}</span>
+      </div>
+      <div class="standing-cols">
+        <span>球隊</span>
+        <span style="text-align:center">場</span>
+        <span style="text-align:center">勝</span>
+        <span style="text-align:center">平</span>
+        <span style="text-align:center">負</span>
+        <span style="text-align:center">淨</span>
+        <span style="text-align:center">積分</span>
+      </div>
+      ${sorted.map((t, i) => `
+        <div class="team-stats ${i < 2 ? 'qualify-' + (i+1) : i === 2 ? 'qualify-3' : ''}">
+          <div class="team-info-cell">
+            <span class="flag">${t.flag}</span>
+            <span class="name">${t.name}</span>
+          </div>
+          <span class="stat-num">${hasResults ? (t.w + t.d + t.l) : '-'}</span>
+          <span class="stat-num">${hasResults ? t.w : '-'}</span>
+          <span class="stat-num">${hasResults ? t.d : '-'}</span>
+          <span class="stat-num">${hasResults ? t.l : '-'}</span>
+          <span class="stat-num" style="color:${hasResults ? (t.gf-t.ga > 0 ? 'var(--qualify)' : t.gf-t.ga < 0 ? 'var(--red)' : 'var(--text-dim)') : 'var(--text-dim)'}">${hasResults ? (t.gf-t.ga > 0 ? '+' : '') + (t.gf - t.ga) : '-'}</span>
+          <span class="pts-cell" style="color:${i < 2 ? 'var(--qualify)' : i === 2 ? 'var(--gold)' : 'var(--text-dim)'}">${hasResults ? t.pts : '-'}</span>
+        </div>
+      `).join('')}
+      <div class="sim-controls">
+        <button class="btn-sim" onclick="simSingleGroup('${g.id}')">⚡ 模擬此組</button>
+        <button class="btn-sim danger" onclick="resetGroup('${g.id}')">↺ 重置</button>
+      </div>
+    `;
+
+    grid.appendChild(card);
+  });
+}
+
+function simSingleGroup(gid) {
+  simulateGroup(gid);
+  renderGroups();
+  renderSimGrid();
+  if (Object.keys(standings).length === 12) buildKnockout();
+  showToast(`✓ 組別 ${gid} 模擬完成`);
+}
+
+function resetGroup(gid) {
+  delete standings[gid];
+  renderGroups();
+  renderSimGrid();
+}
+
+function renderSimGrid() {
+  const grid = document.getElementById('simGrid');
+  grid.innerHTML = '';
+
+  groups.forEach(g => {
+    if (!standings[g.id]) return;
+    const results = standings[g.id].results;
+
+    const card = document.createElement('div');
+    card.className = 'sim-card';
+    card.innerHTML = `<h3>組別 ${g.id}</h3>` +
+      results.map(r => {
+        const ta = g.teams.find(t => t.name === r.a);
+        const tb = g.teams.find(t => t.name === r.b);
+        const winA = r.ga > r.gb;
+        const winB = r.gb > r.ga;
+        return `
+          <div class="match-sim">
+            <div class="match-team">
+              <div class="match-flag">${ta?.flag || '❓'}</div>
+              <div class="match-name" style="color:${winA ? 'var(--qualify)' : winB ? 'var(--text-dim)' : 'var(--text)'}">${r.a}</div>
+            </div>
+            <div style="text-align:center;flex-shrink:0">
+              <div class="score-display">
+                <div class="score-box" style="color:${winA ? 'var(--qualify)' : 'var(--text)'}">${r.ga}</div>
+                <div class="score-sep">:</div>
+                <div class="score-box" style="color:${winB ? 'var(--qualify)' : 'var(--text)'}">${r.gb}</div>
+              </div>
+            </div>
+            <div class="match-team">
+              <div class="match-flag">${tb?.flag || '❓'}</div>
+              <div class="match-name" style="color:${winB ? 'var(--qualify)' : winA ? 'var(--text-dim)' : 'var(--text)'}">${r.b}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+    grid.appendChild(card);
+  });
+
+  if (Object.keys(standings).length === 0) {
+    grid.innerHTML = '<div style="color:var(--text-dim);padding:2rem;grid-column:1/-1;text-align:center">請先模擬小組賽以查看比賽結果</div>';
+  }
+}
+
+function renderKnockout() {
+  const k = knockoutState;
+  if (!k.champion) return;
+
+  document.getElementById('knockoutInfo').style.display = 'none';
+  document.getElementById('knockoutBracket').style.display = 'block';
+
+  // Champion
+  document.getElementById('championDisplay').innerHTML = `
+    <div class="champion-display">
+      <div class="trophy">🏆</div>
+      <h2>模擬冠軍</h2>
+      <div class="champ-flag">${k.champion.flag}</div>
+      <div class="champ-name">${k.champion.name}</div>
+    </div>
+  `;
+
+  // Build bracket HTML
+  const rounds = [
+    { title: '32強', matches: k.r32 },
+    { title: '16強', matches: k.r16 },
+    { title: '8強', matches: k.qf },
+    { title: '4強', matches: k.sf },
+    { title: '決賽', matches: k.final },
+  ];
+
+  const bracket = document.getElementById('bracketEl');
+  bracket.innerHTML = '';
+
+  rounds.forEach(round => {
+    const col = document.createElement('div');
+    col.className = 'bracket-round';
+    col.innerHTML = `<div class="round-title">${round.title}</div>`;
+
+    round.matches.forEach(m => {
+      const winners = [];
+      if (round.title === '決賽' && k.champion) {
+        winners.push(k.champion.name);
+      }
+
+      const matchEl = document.createElement('div');
+      matchEl.className = 'bracket-match';
+      matchEl.innerHTML = `
+        <div class="bracket-team ${winners.includes(m.a?.name) ? 'winner' : ''}">
+          <span class="bf">${m.a?.flag || '❓'}</span>
+          <span class="bn">${m.a?.name || 'TBD'}</span>
+        </div>
+        <div class="bracket-team ${winners.includes(m.b?.name) ? 'winner' : ''}">
+          <span class="bf">${m.b?.flag || '❓'}</span>
+          <span class="bn">${m.b?.name || 'TBD'}</span>
+        </div>
+      `;
+      col.appendChild(matchEl);
+    });
+
+    bracket.appendChild(col);
+  });
+}
+
+// =====================
+// PREDICTIONS
+// =====================
+function populatePredictSelects() {
+  const allTeams = groups.flatMap(g => g.teams);
+  const opts = allTeams.map(t => `<option value="${t.name}">${t.flag} ${t.name}</option>`).join('');
+
+  ['pred-champion', 'pred-runner', 'pred-third', 'pred-upset'].forEach(id => {
+    const el = document.getElementById(id);
+    const first = el.options[0].outerHTML;
+    el.innerHTML = first + opts;
+  });
+
+  loadPrediction();
+}
+
+function savePrediction() {
+  const p = {
+    champion: document.getElementById('pred-champion').value,
+    runner: document.getElementById('pred-runner').value,
+    third: document.getElementById('pred-third').value,
+    scorer: document.getElementById('pred-scorer').value,
+    upset: document.getElementById('pred-upset').value,
+    star: document.getElementById('pred-star').value,
+  };
+  localStorage.setItem('wc2026pred', JSON.stringify(p));
+  renderPredSummary(p);
+}
+
+function loadPrediction() {
+  const saved = localStorage.getItem('wc2026pred');
+  if (!saved) return;
+  const p = JSON.parse(saved);
+  if (p.champion) document.getElementById('pred-champion').value = p.champion;
+  if (p.runner) document.getElementById('pred-runner').value = p.runner;
+  if (p.third) document.getElementById('pred-third').value = p.third;
+  if (p.scorer) document.getElementById('pred-scorer').value = p.scorer;
+  if (p.upset) document.getElementById('pred-upset').value = p.upset;
+  if (p.star) document.getElementById('pred-star').value = p.star;
+  renderPredSummary(p);
+}
+
+function renderPredSummary(p) {
+  const items = [
+    { label: '🏆 冠軍', value: p.champion },
+    { label: '🥈 亞軍', value: p.runner },
+    { label: '🥉 季軍', value: p.third },
+    { label: '⚽ 最佳射手', value: p.scorer },
+    { label: '😢 最大冷門', value: p.upset },
+    { label: '⭐ 最佳新星', value: p.star },
+  ].filter(x => x.value);
+
+  if (items.length === 0) {
+    document.getElementById('predSummary').innerHTML = '';
+    return;
+  }
+
+  document.getElementById('predSummary').innerHTML = `
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:1.5rem">
+      <div class="section-title" style="font-size:1.4rem;margin-bottom:1rem">我的預測總覽</div>
+      ${items.map(x => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:0.6rem 0;border-bottom:1px solid var(--border);font-family:'Barlow Condensed',sans-serif">
+          <span style="color:var(--text-dim);font-weight:600;font-size:0.9rem;letter-spacing:0.05em;text-transform:uppercase">${x.label}</span>
+          <span style="font-size:1rem;font-weight:700">${x.value}</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// =====================
+// UI UTILS
+// =====================
+function showTab(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    if (b.getAttribute('onclick').includes("'" + id + "'")) b.classList.add('active');
+  });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// =====================
+// INIT
+// =====================
+renderGroups();
+renderSimGrid();
+populatePredictSelects();
+</script>
+</body>
+</html>
